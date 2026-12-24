@@ -165,6 +165,25 @@ html.tco-enabled .monaco-workbench .part.panel .terminal-outer-container {
   background-color: var(--tco-terminal-bg) !important;
 }
 
+/* Terminal tabs list (the "fish" rows on the right side of the panel).
+   It sits inside the transparent terminal pane body, so without its own
+   tint it would show the raw wallpaper and look more transparent than the
+   rest of the UI. Match it to the side bar layer instead. */
+html.tco-enabled .monaco-workbench .part.panel .tabs-container {
+  background-color: var(--tco-sidebar-bg) !important;
+}
+
+/* Selected/hovered terminal rows must not paint an opaque block over the
+   translucent tab list; keep the highlight translucent and the text opaque. */
+html.tco-enabled .monaco-workbench .part.panel .tabs-container .monaco-list-row.selected,
+html.tco-enabled .monaco-workbench .part.panel .tabs-container .monaco-list-row.focused {
+  background-color: color-mix(
+    in srgb,
+    var(--vscode-list-activeSelectionBackground, #323842) 45%,
+    transparent
+  ) !important;
+}
+
 html.tco-enabled .monaco-workbench .part.sidebar .terminal-outer-container,
 html.tco-enabled .monaco-workbench .part.auxiliarybar .terminal-outer-container {
   background-color: var(--tco-terminal-over-sidebar-bg) !important;

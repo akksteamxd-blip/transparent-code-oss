@@ -8,9 +8,10 @@
 
 1. В `/usr/lib/code/out/main.js` окно Electron создаётся с `transparent: true` и прозрачным `backgroundColor` (и прозрачным `titleBarOverlay`).
 2. В `workbench.html` подключаются `transparency.css` и `transparency.js`, которые перекрашивают фоны частей интерфейса через `color-mix(... , transparent)`, не трогая цвет текста.
-3. В `workbench.desktop.main.js` включается `allowTransparency` для xterm.js, чтобы фон терминала был прозрачным, а текст — нет.
+3. В `workbench.desktop.main.js` включается `allowTransparency` для xterm.js и фон темы xterm делается прозрачным (`#00000000`), чтобы фон терминала был прозрачным, а текст — нет.
 4. В `/usr/lib/code/product.json` обновляются контрольные суммы изменённых файлов, чтобы Code - OSS не показывал предупреждение «installation appears to be corrupt».
 5. `tco-main.js` читает настройки `transparentCodeOss.*` из `~/.config/Code - OSS/User/settings.json`, следит за их изменениями и передаёт значения в окна.
+   Он же перехватывает `BrowserWindow.setBackgroundColor()`: Code - OSS примерно через 2.5 с после запуска и после изменений layout/фокуса/размера окна вызывает его с непрозрачным цветом фона темы, из-за чего прозрачность пропадала. Пока `transparentCodeOss.enabled` включён, фон окна принудительно остаётся прозрачным (`#00000000`).
 6. Скрипт `niri_disable_opacity.py` находит активный конфиг niri (через `NIRI_CONFIG` или окружение запущенного процесса `niri`, с обходом всех `include`), комментирует в нём правила `opacity` для `code-oss`/`code` и перезагружает конфиг. Глобальный `blur` остаётся — он размывает обои под прозрачными участками окна. Важно: если оставить `opacity` в niri, он делает полупрозрачным всё окно целиком, включая текст.
 7. Pacman hook `/etc/pacman.d/hooks/transparent-code-oss.hook` автоматически переприменяет патч после обновления пакета `code`.
 
@@ -35,12 +36,12 @@ cd ~/transparent-code-oss
 |---|---:|---|
 | `transparentCodeOss.enabled` | `true` | Включить/выключить прозрачность |
 | `transparentCodeOss.editorOpacity` | `0.82` | Фон редактора |
-| `transparentCodeOss.sidebarOpacity` | `0.78` | Боковая и вспомогательная панели |
-| `transparentCodeOss.panelOpacity` | `0.78` | Нижняя панель (кроме терминала) |
-| `transparentCodeOss.terminalOpacity` | `0.78` | Встроенный терминал |
+| `transparentCodeOss.sidebarOpacity` | `0.90` | Боковая и вспомогательная панели, а также список вкладок терминала (`fish`); матовее редактора |
+| `transparentCodeOss.panelOpacity` | `0.82` | Нижняя панель (кроме терминала) |
+| `transparentCodeOss.terminalOpacity` | `0.82` | Встроенный терминал |
 | `transparentCodeOss.titleBarOpacity` | `0.82` | Заголовок окна |
 | `transparentCodeOss.statusBarOpacity` | `0.82` | Строка состояния |
-| `transparentCodeOss.activityBarOpacity` | `0.78` | Панель активности слева |
+| `transparentCodeOss.activityBarOpacity` | `0.90` | Панель активности слева |
 | `transparentCodeOss.tabsOpacity` | `0.78` | Полоса вкладок |
 | `transparentCodeOss.minimapOpacity` | `0.82` | Миникарта (использует opacity, т.к. рисуется на canvas) |
 | `transparentCodeOss.widgetOpacity` | `1.0` | Важные виджеты: палитра команд, hover, suggest, меню, уведомления, поля ввода. `1.0` — полностью непрозрачные |
@@ -52,9 +53,9 @@ cd ~/transparent-code-oss
 
 ```jsonc
 {
-  "transparentCodeOss.editorOpacity": 0.80,
-  "transparentCodeOss.sidebarOpacity": 0.72,
-  "transparentCodeOss.terminalOpacity": 0.75,
+  "transparentCodeOss.editorOpacity": 0.82,
+  "transparentCodeOss.sidebarOpacity": 0.90,
+  "transparentCodeOss.terminalOpacity": 0.82,
   "transparentCodeOss.widgetOpacity": 1.0
 }
 ```

@@ -11,12 +11,12 @@
   var DEFAULTS = {
     enabled: true,
     editorOpacity: 0.82,
-    sidebarOpacity: 0.78,
-    panelOpacity: 0.78,
-    terminalOpacity: 0.78,
+    sidebarOpacity: 0.90,
+    panelOpacity: 0.82,
+    terminalOpacity: 0.82,
     titleBarOpacity: 0.82,
     statusBarOpacity: 0.82,
-    activityBarOpacity: 0.78,
+    activityBarOpacity: 0.90,
     tabsOpacity: 0.78,
     minimapOpacity: 0.82,
     widgetOpacity: 1.0

@@ -58,6 +58,17 @@ ORIG_ALLOW_TRANSPARENCY = (
 )
 PATCHED_ALLOW_TRANSPARENCY = ("allowTransparency:!0", "allowTransparency=!0")
 
+# xterm.js paints its own opaque background canvas/WebGL surface using the
+# theme background color. Even with allowTransparency=true, that hides the
+# translucent terminal container underneath. Make the xterm theme background
+# fully transparent so the CSS terminal layer (terminalOpacity) is visible.
+ORIG_XTERM_THEME_BG = (
+    "return{background:r?.toString(),foreground:n?.toString(),cursor:a?.toString()"
+)
+PATCHED_XTERM_THEME_BG = (
+    'return{background:"#00000000",foreground:n?.toString(),cursor:a?.toString()'
+)
+
 CSS_LINK_TAG = '<link rel="stylesheet" href="../../../workbench/workbench.desktop.main.css">'
 WORKBENCH_SCRIPT_TAG = '<script src="./workbench.js" type="module"></script>'
 
@@ -131,18 +142,19 @@ def html_is_patched(text: str) -> bool:
 
 
 def wbjs_is_patched(text: str) -> bool:
-    return all(p in text for p in PATCHED_ALLOW_TRANSPARENCY)
+    return all(p in text for p in PATCHED_ALLOW_TRANSPARENCY) and PATCHED_XTERM_THEME_BG in text
 
 
-def backup_original(path: Path) -> None:
+def backup_original(path: Path, refresh: bool = False) -> None:
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     dst = backup_path(path)
     if not dst.exists():
         shutil.copy2(path, dst)
         print(f"  backed up {path} -> {dst}")
-    else:
-        # The file is unpatched again (e.g. after a package update), so this
-        # is a new upstream version: refresh the backup.
+    elif refresh:
+        # A fresh package update replaced the file, so this is a new upstream
+        # version: refresh the backup. Do not overwrite it when only the patch
+        # script itself was upgraded over an already-patched installation.
         shutil.copy2(path, dst)
         print(f"  refreshed backup {path} -> {dst}")
 
@@ -205,6 +217,9 @@ def patch_workbench_js(text: str) -> tuple[str, bool]:
         if orig in text:
             text = text.replace(orig, replacement, 1)
             changed = True
+    if PATCHED_XTERM_THEME_BG not in text and ORIG_XTERM_THEME_BG in text:
+        text = text.replace(ORIG_XTERM_THEME_BG, PATCHED_XTERM_THEME_BG, 1)
+        changed = True
     return text, changed
 
 
@@ -229,12 +244,12 @@ def cmd_apply(_args: argparse.Namespace) -> int:
     # product.json backup in sync with the package version we are patching.
     fresh = not main_is_patched(read_text(MAIN_JS))
     if fresh or not backup_path(PRODUCT_JSON).exists():
-        backup_original(PRODUCT_JSON)
+        backup_original(PRODUCT_JSON, refresh=fresh)
 
     # --- main.js -----------------------------------------------------------
     main_text = read_text(MAIN_JS)
     if not main_is_patched(main_text):
-        backup_original(MAIN_JS)
+        backup_original(MAIN_JS, refresh=fresh)
     new_main = patch_main_js(main_text)
     if new_main != main_text:
         write_text(MAIN_JS, new_main)
@@ -243,7 +258,7 @@ def cmd_apply(_args: argparse.Namespace) -> int:
     # --- workbench.html ----------------------------------------------------
     html_text = read_text(WB_HTML)
     if not html_is_patched(html_text):
-        backup_original(WB_HTML)
+        backup_original(WB_HTML, refresh=fresh)
     new_html = patch_html(html_text)
     if new_html != html_text:
         write_text(WB_HTML, new_html)
@@ -252,14 +267,14 @@ def cmd_apply(_args: argparse.Namespace) -> int:
     # --- workbench.desktop.main.js (xterm allowTransparency) ----------------
     wbjs_text = read_text(WB_MAIN_JS)
     if not wbjs_is_patched(wbjs_text):
-        backup_original(WB_MAIN_JS)
+        backup_original(WB_MAIN_JS, refresh=fresh)
     new_wbjs, changed = patch_workbench_js(wbjs_text)
     if changed:
         write_text(WB_MAIN_JS, new_wbjs)
-        print(f"  patched {WB_MAIN_JS} (xterm allowTransparency)")
+        print(f"  patched {WB_MAIN_JS} (xterm transparency)")
     elif not wbjs_is_patched(wbjs_text):
         print(
-            "  warning: xterm allowTransparency snippet not found; terminal text may "
+            "  warning: xterm transparency snippet not found; terminal text may "
             "still work, but terminal background could stay opaque"
         )
 

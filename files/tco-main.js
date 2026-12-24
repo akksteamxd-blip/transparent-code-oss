@@ -12,18 +12,19 @@ import path from "node:path";
 const DEFAULTS = {
   enabled: true,
   editorOpacity: 0.82,
-  sidebarOpacity: 0.78,
-  panelOpacity: 0.78,
-  terminalOpacity: 0.78,
+  sidebarOpacity: 0.90,
+  panelOpacity: 0.82,
+  terminalOpacity: 0.82,
   titleBarOpacity: 0.82,
   statusBarOpacity: 0.82,
-  activityBarOpacity: 0.78,
+  activityBarOpacity: 0.90,
   tabsOpacity: 0.78,
   minimapOpacity: 0.82,
   widgetOpacity: 1.0
 };
 
 const PREFIX = "transparentCodeOss.";
+const TRANSPARENT_BACKGROUND = "#00000000";
 
 function settingsFile() {
   return path.join(app.getPath("userData"), "User", "settings.json");
@@ -103,6 +104,38 @@ let currentConfig = { ...DEFAULTS };
 let watchedFile = null;
 let watchTimer = null;
 
+// VS Code periodically calls BrowserWindow.setBackgroundColor() with the opaque
+// theme background (e.g. ~2.5s after startup and after layout/focus changes).
+// That kills the transparent ARGB window and makes all backgrounds look opaque.
+// Guard the method so the window stays transparent while the feature is enabled.
+function installBackgroundGuard(win) {
+  if (!win || win.__tcoBackgroundGuarded) return;
+  win.__tcoBackgroundGuarded = true;
+  const original = win.setBackgroundColor.bind(win);
+  win.__tcoOriginalSetBackgroundColor = original;
+  win.__tcoLastBackgroundColor = null;
+  win.setBackgroundColor = function (color) {
+    win.__tcoLastBackgroundColor = color;
+    if (currentConfig.enabled) {
+      return original(TRANSPARENT_BACKGROUND);
+    }
+    return original(color);
+  };
+}
+
+function syncWindowBackground(win) {
+  if (!win || win.isDestroyed() || !win.__tcoBackgroundGuarded) return;
+  if (currentConfig.enabled) {
+    win.__tcoOriginalSetBackgroundColor(TRANSPARENT_BACKGROUND);
+  } else if (win.__tcoLastBackgroundColor) {
+    win.__tcoOriginalSetBackgroundColor(win.__tcoLastBackgroundColor);
+  }
+}
+
+function syncAllWindowBackgrounds() {
+  for (const win of BrowserWindow.getAllWindows()) syncWindowBackground(win);
+}
+
 function pushToWindow(win) {
   if (!win || win.isDestroyed()) return;
   const wc = win.webContents;
@@ -117,6 +150,7 @@ function pushToAllWindows() {
 
 function refreshConfig() {
   currentConfig = readConfig();
+  syncAllWindowBackgrounds();
   pushToAllWindows();
 }
 
@@ -150,13 +184,22 @@ function stopWatching() {
 }
 
 app.on("browser-window-created", (_event, win) => {
-  win.webContents.on("did-finish-load", () => pushToWindow(win));
-  win.webContents.on("dom-ready", () => pushToWindow(win));
+  installBackgroundGuard(win);
+  win.webContents.on("did-finish-load", () => {
+    syncWindowBackground(win);
+    pushToWindow(win);
+  });
+  win.webContents.on("dom-ready", () => {
+    syncWindowBackground(win);
+    pushToWindow(win);
+  });
 });
 
 app.whenReady().then(() => {
   currentConfig = readConfig();
+  for (const win of BrowserWindow.getAllWindows()) installBackgroundGuard(win);
   startWatching();
+  syncAllWindowBackgrounds();
   pushToAllWindows();
 });
 

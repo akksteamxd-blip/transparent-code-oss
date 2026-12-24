@@ -34,15 +34,15 @@
         },
         "transparentCodeOss.sidebarOpacity": {
           "type": "number",
-          "default": 0.78,
+          "default": 0.90,
           "minimum": 0.05,
           "maximum": 1,
           "scope": "application",
-          "description": "Side bar and auxiliary bar background opacity."
+          "description": "Side bar and auxiliary bar background opacity. More matte than the editor by default (0.90). Also used for the terminal tabs list (the list with terminal names such as fish)."
         },
         "transparentCodeOss.panelOpacity": {
           "type": "number",
-          "default": 0.78,
+          "default": 0.82,
           "minimum": 0.05,
           "maximum": 1,
           "scope": "application",
@@ -50,7 +50,7 @@
         },
         "transparentCodeOss.terminalOpacity": {
           "type": "number",
-          "default": 0.78,
+          "default": 0.82,
           "minimum": 0.05,
           "maximum": 1,
           "scope": "application",
@@ -74,7 +74,7 @@
         },
         "transparentCodeOss.activityBarOpacity": {
           "type": "number",
-          "default": 0.78,
+          "default": 0.90,
           "minimum": 0.05,
           "maximum": 1,
           "scope": "application",
