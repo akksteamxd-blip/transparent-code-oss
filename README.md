@@ -11,7 +11,7 @@
 3. В `workbench.desktop.main.js` включается `allowTransparency` для xterm.js, чтобы фон терминала был прозрачным, а текст — нет.
 4. В `/usr/lib/code/product.json` обновляются контрольные суммы изменённых файлов, чтобы Code - OSS не показывал предупреждение «installation appears to be corrupt».
 5. `tco-main.js` читает настройки `transparentCodeOss.*` из `~/.config/Code - OSS/User/settings.json`, следит за их изменениями и передаёт значения в окна.
-6. В niri правило `opacity 0.85` для `code-oss`/`code` отключается, а глобальный `blur` остаётся — он размывает обои под прозрачными участками окна.
+6. Скрипт `niri_disable_opacity.py` находит активный конфиг niri (через `NIRI_CONFIG` или окружение запущенного процесса `niri`, с обходом всех `include`), комментирует в нём правила `opacity` для `code-oss`/`code` и перезагружает конфиг. Глобальный `blur` остаётся — он размывает обои под прозрачными участками окна. Важно: если оставить `opacity` в niri, он делает полупрозрачным всё окно целиком, включая текст.
 7. Pacman hook `/etc/pacman.d/hooks/transparent-code-oss.hook` автоматически переприменяет патч после обновления пакета `code`.
 
 ## Установка
@@ -85,7 +85,21 @@ transparent-code-oss apply
 
 ## niri
 
-В `~/.config/niri/cfg/rules.kdl` правила `window-rule` с `opacity 0.85` для `code-oss` и `code` закомментированы (резервная копия: `rules.kdl.bak-transparent-code-oss`). Общее правило `background-effect { blur true; xray false }` сохранено.
+`install.sh` запускает `niri_disable_opacity.py`, который сам определяет активный конфиг niri:
+
+- `NIRI_CONFIG` из окружения или из `/proc/<pid niri>/environ` (например, `~/.config/niri-end4/config.kdl`);
+- если не найден — проверяет `~/.config/niri/config.kdl` и `~/.config/niri-end4/config.kdl`;
+- рекурсивно обходит все `include`, указанные в конфиге, и комментирует блоки `window-rule` с `opacity` для `app-id` `code-oss`/`code`, включая `r#"^code-oss$"#`.
+
+Перед изменением каждого файла создаётся резервная копия `<файл>.bak-transparent-code-oss`, после чего выполняется `niri msg action load-config-file`. Глобальное правило `background-effect { blur true; xray false }` не трогается.
+
+Проверить вручную:
+
+```bash
+python3 ~/transparent-code-oss/niri_disable_opacity.py
+```
+
+Если `opacity` для Code - OSS остался в активном конфиге, всё окно (включая текст) будет полупрозрачным — скрипт должен вывести путь к активному конфигу и строки, где правило отключено.
 
 ## Удаление
 

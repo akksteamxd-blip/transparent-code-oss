@@ -15,7 +15,6 @@ HOOK="/etc/pacman.d/hooks/transparent-code-oss.hook"
 EXT_ID="transparent-code-oss"
 EXT_VERSION="1.0.0"
 EXT_DIR="$HOME/.vscode-oss/extensions/${EXT_ID}-${EXT_VERSION}"
-NIRI_RULES="$HOME/.config/niri/cfg/rules.kdl"
 
 if [[ ! -d /usr/lib/code ]]; then
   echo "Code - OSS not found at /usr/lib/code (is the 'code' package installed?)" >&2
@@ -53,7 +52,7 @@ EOF
 echo "    $HOOK"
 
 echo "==> Disabling niri whole-window opacity for Code - OSS (blur is kept)"
-python3 "$REPO_DIR/niri_disable_opacity.py" "$NIRI_RULES"
+python3 "$REPO_DIR/niri_disable_opacity.py"
 
 echo
 echo "Done. Restart Code - OSS (close all windows and start it again)."

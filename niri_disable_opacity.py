@@ -2,21 +2,31 @@
 """Disable niri's whole-window opacity rules for Code - OSS.
 
 transparent-code-oss makes only backgrounds translucent inside the app.
-niri's `opacity` rule would make text translucent too, so the matching
-window-rule blocks are commented out. The global blur window-rule is kept.
+niri's `opacity` rule would make the entire window (including text)
+translucent, so the matching window-rule blocks are commented out. The
+global blur window-rule is kept.
+
+The niri config actually used by the running session may live in a
+non-default directory (for example when NIRI_CONFIG is set by the session
+launcher). This helper therefore detects the active config, follows its
+`include` directives, and disables matching rules in all included files.
 
 Usage:
-    niri_disable_opacity.py [path/to/rules.kdl]
+    niri_disable_opacity.py [config-or-rules.kdl ...]
 """
 from __future__ import annotations
 
+import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_RULES = Path.home() / ".config" / "niri" / "cfg" / "rules.kdl"
 BACKUP_SUFFIX = ".bak-transparent-code-oss"
+INCLUDE_RE = re.compile(
+    r'^\s*include(?:\s+optional\s*=\s*(?:true|false))?\s+"([^"]+)"', re.MULTILINE
+)
 
 
 def is_commented(line: str) -> bool:
@@ -67,7 +77,7 @@ def disable_opacity(path: Path) -> int:
             if match_code_rule(block):
                 comment_block(lines, i, j)
                 changed += 1
-                print(f"disabled niri opacity window-rule at lines {i + 1}-{j + 1}")
+                print(f"disabled niri opacity window-rule at {path}:{i + 1}-{j + 1}")
             i = j + 1
         else:
             i += 1
@@ -82,13 +92,119 @@ def disable_opacity(path: Path) -> int:
         print(f"backup saved: {backup}")
 
     path.write_text("".join(lines), encoding="utf-8")
-    print(f"updated {path}; niri should reload the config automatically")
+    print(f"updated {path}")
     return changed
 
 
+def config_from_environment() -> Path | None:
+    val = os.environ.get("NIRI_CONFIG")
+    if val:
+        return Path(val).expanduser()
+    return None
+
+
+def config_from_running_niri() -> Path | None:
+    proc = Path("/proc")
+    if not proc.is_dir():
+        return None
+    for entry in proc.iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            comm = (entry / "comm").read_text(encoding="utf-8", errors="ignore").strip()
+            if comm != "niri":
+                continue
+            env = (entry / "environ").read_bytes().decode("utf-8", errors="ignore")
+            for item in env.split("\0"):
+                if item.startswith("NIRI_CONFIG="):
+                    value = item.split("=", 1)[1]
+                    if value:
+                        return Path(value).expanduser()
+        except (OSError, PermissionError):
+            continue
+    return None
+
+
+def discover_configs(explicit: list[str]) -> list[Path]:
+    if explicit:
+        return [Path(p).expanduser() for p in explicit]
+    found = config_from_environment() or config_from_running_niri()
+    if found:
+        return [found]
+    candidates = [
+        Path.home() / ".config" / "niri" / "config.kdl",
+        Path.home() / ".config" / "niri-end4" / "config.kdl",
+    ]
+    existing = [p for p in candidates if p.exists()]
+    if existing:
+        return existing
+    # Fall back to scanning config dirs for a rules.kdl.
+    fallback = []
+    for cfg_dir in (Path.home() / ".config" / "niri", Path.home() / ".config" / "niri-end4"):
+        rules = cfg_dir / "cfg" / "rules.kdl"
+        if rules.exists():
+            fallback.append(rules)
+    return fallback
+
+
+def collect_files(start: Path, seen: set[Path], out: list[Path]) -> None:
+    """Collect a config file and all files it includes (recursively)."""
+    try:
+        resolved = start.resolve()
+    except OSError:
+        return
+    if resolved in seen or not resolved.is_file():
+        return
+    seen.add(resolved)
+    out.append(resolved)
+    try:
+        text = resolved.read_text(encoding="utf-8")
+    except OSError:
+        return
+    for m in INCLUDE_RE.finditer(text):
+        inc = m.group(1)
+        if inc.startswith("~"):
+            inc_path = Path(inc).expanduser()
+        else:
+            inc_path = resolved.parent / inc
+        collect_files(inc_path, seen, out)
+
+
+def reload_niri() -> None:
+    niri = shutil.which("niri")
+    if not niri:
+        return
+    try:
+        r = subprocess.run(
+            [niri, "msg", "action", "load-config-file"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        )
+        if r.returncode == 0:
+            print("niri config reloaded")
+        else:
+            print("niri reload requested but niri did not accept it (is the session running?)")
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def main() -> int:
-    path = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else DEFAULT_RULES
-    disable_opacity(path)
+    explicit = sys.argv[1:]
+    roots = discover_configs(explicit)
+    if not roots:
+        print("no niri config found (skipped)")
+        return 0
+    seen: set[Path] = set()
+    files: list[Path] = []
+    for root in roots:
+        collect_files(root, seen, files)
+    print(f"active niri config: {roots[0]}")
+    changed = 0
+    for f in files:
+        changed += disable_opacity(f)
+    if changed:
+        reload_niri()
     return 0
 
 
