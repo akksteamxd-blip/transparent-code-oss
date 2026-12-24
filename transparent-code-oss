@@ -1,0 +1,11 @@
+#!/bin/bash
+# transparent-code-oss system patch CLI
+set -euo pipefail
+LIB="/usr/local/lib/transparent-code-oss"
+cmd="${1:-status}"
+shift || true
+if [[ $EUID -eq 0 ]]; then
+  exec python3 "$LIB/patch.py" "$cmd" "$@"
+else
+  exec sudo python3 "$LIB/patch.py" "$cmd" "$@"
+fi

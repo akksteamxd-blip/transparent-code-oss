@@ -1,0 +1,116 @@
+{
+  "name": "transparent-code-oss",
+  "displayName": "Transparent Code OSS",
+  "description": "Settings UI for the transparent-code-oss patch: translucent editor, sidebar, panel and terminal backgrounds while keeping text opaque.",
+  "publisher": "local",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:transparentCodeOss.openSettings"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "Transparent Code OSS",
+      "properties": {
+        "transparentCodeOss.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Enable translucent backgrounds in Code - OSS. Text and important UI elements stay opaque."
+        },
+        "transparentCodeOss.editorOpacity": {
+          "type": "number",
+          "default": 0.82,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Editor background opacity (0.05 = almost fully transparent, 1 = opaque)."
+        },
+        "transparentCodeOss.sidebarOpacity": {
+          "type": "number",
+          "default": 0.78,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Side bar and auxiliary bar background opacity."
+        },
+        "transparentCodeOss.panelOpacity": {
+          "type": "number",
+          "default": 0.78,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Bottom panel background opacity (outside the terminal itself)."
+        },
+        "transparentCodeOss.terminalOpacity": {
+          "type": "number",
+          "default": 0.78,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Integrated terminal background opacity. Text in the terminal stays opaque."
+        },
+        "transparentCodeOss.titleBarOpacity": {
+          "type": "number",
+          "default": 0.82,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Title bar background opacity."
+        },
+        "transparentCodeOss.statusBarOpacity": {
+          "type": "number",
+          "default": 0.82,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Status bar background opacity."
+        },
+        "transparentCodeOss.activityBarOpacity": {
+          "type": "number",
+          "default": 0.78,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Activity bar (left icon strip) background opacity."
+        },
+        "transparentCodeOss.tabsOpacity": {
+          "type": "number",
+          "default": 0.78,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Editor tab bar background opacity."
+        },
+        "transparentCodeOss.minimapOpacity": {
+          "type": "number",
+          "default": 0.82,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Minimap overview opacity (the minimap is drawn on an opaque canvas, so this uses element opacity)."
+        },
+        "transparentCodeOss.widgetOpacity": {
+          "type": "number",
+          "default": 1,
+          "minimum": 0.05,
+          "maximum": 1,
+          "scope": "application",
+          "description": "Opacity for important widgets (command palette, hover, suggest, menus, notifications, inputs). 1 = fully opaque (recommended)."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "transparentCodeOss.openSettings",
+        "title": "Open Transparent Code OSS Settings"
+      }
+    ]
+  }
+}

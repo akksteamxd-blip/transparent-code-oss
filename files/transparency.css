@@ -1,0 +1,301 @@
+/*
+ * transparent-code-oss
+ * ---------------------------------------------------------------------------
+ * Per-layer translucent backgrounds for Code - OSS.
+ *
+ * IMPORTANT:
+ *  - Only background colors get an alpha channel.
+ *  - Text, icons, cursor, selections, borders and scrollbars are NOT touched.
+ *  - The Electron window itself must be created with transparent: true
+ *    (done by patch.py / tco-main.js).
+ *
+ * Opacity values are CSS percentages (0%..100%) set by transparency.js on
+ * <html>. Raw theme colors (--tco-raw-*) are also written on <html> by
+ * transparency.js from the active color theme, so switching themes works
+ * automatically.
+ */
+
+html.tco-enabled,
+html.tco-enabled body {
+  background: transparent !important;
+}
+
+html.tco-enabled {
+  --tco-editor-bg: color-mix(
+    in srgb,
+    var(--tco-raw-editor-background, transparent) var(--tco-editor-opacity, 82%),
+    transparent
+  );
+  --tco-sidebar-bg: color-mix(
+    in srgb,
+    var(--tco-raw-sideBar-background, transparent) var(--tco-sidebar-opacity, 78%),
+    transparent
+  );
+  --tco-panel-bg: color-mix(
+    in srgb,
+    var(--tco-raw-panel-background, transparent) var(--tco-panel-opacity, 78%),
+    transparent
+  );
+  --tco-terminal-bg: color-mix(
+    in srgb,
+    var(--tco-raw-terminal-background, transparent) var(--tco-terminal-opacity, 78%),
+    transparent
+  );
+  --tco-titlebar-bg: color-mix(
+    in srgb,
+    var(--tco-raw-titleBar-activeBackground, transparent) var(--tco-titlebar-opacity, 82%),
+    transparent
+  );
+  --tco-statusbar-bg: color-mix(
+    in srgb,
+    var(--tco-raw-statusBar-background, transparent) var(--tco-statusbar-opacity, 82%),
+    transparent
+  );
+  --tco-activitybar-bg: color-mix(
+    in srgb,
+    var(--tco-raw-activityBar-background, transparent) var(--tco-activitybar-opacity, 78%),
+    transparent
+  );
+  --tco-tabs-bg: color-mix(
+    in srgb,
+    var(--tco-raw-editorGroupHeader-tabsBackground, transparent) var(--tco-tabs-opacity, 78%),
+    transparent
+  );
+  /* Active tab tint is computed relative to the tab-bar layer to avoid
+     stacking two translucent layers (see transparency.js). */
+  --tco-tab-active-bg: color-mix(
+    in srgb,
+    var(--tco-raw-editor-background, transparent) var(--tco-tab-active-over-opacity, 0%),
+    transparent
+  );
+  /* Terminal tint when it sits on top of a sidebar layer. */
+  --tco-terminal-over-sidebar-bg: color-mix(
+    in srgb,
+    var(--tco-raw-terminal-background, transparent) var(--tco-terminal-over-sidebar-opacity, 0%),
+    transparent
+  );
+}
+
+/* --------------------------------------------------------------------------
+ * Root
+ * -------------------------------------------------------------------------- */
+html.tco-enabled .monaco-workbench {
+  background: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Window chrome: title bar, activity bar, status bar
+ * -------------------------------------------------------------------------- */
+html.tco-enabled .monaco-workbench .part.titlebar {
+  background-color: var(--tco-titlebar-bg) !important;
+}
+
+html.tco-enabled .monaco-workbench .part.activitybar {
+  background-color: var(--tco-activitybar-bg) !important;
+}
+
+html.tco-enabled .monaco-workbench .part.statusbar {
+  background-color: var(--tco-statusbar-bg) !important;
+  transition: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Side bar / auxiliary bar: one translucent layer on the part itself,
+ * nested structural backgrounds are made transparent so alpha does not stack.
+ * -------------------------------------------------------------------------- */
+html.tco-enabled .monaco-workbench .part.sidebar,
+html.tco-enabled .monaco-workbench .part.auxiliarybar {
+  background-color: var(--tco-sidebar-bg) !important;
+}
+
+html.tco-enabled .monaco-workbench .part.sidebar > .title,
+html.tco-enabled .monaco-workbench .part.sidebar .composite.title,
+html.tco-enabled .monaco-workbench .part.sidebar .pane,
+html.tco-enabled .monaco-workbench .part.sidebar .pane-header,
+html.tco-enabled .monaco-workbench .part.sidebar .monaco-list-rows,
+html.tco-enabled .monaco-workbench .part.sidebar .monaco-editor,
+html.tco-enabled .monaco-workbench .part.sidebar .monaco-editor-background,
+html.tco-enabled .monaco-workbench .part.sidebar .monaco-editor .margin,
+html.tco-enabled .monaco-workbench .part.sidebar .sticky-widget,
+html.tco-enabled .monaco-workbench .part.auxiliarybar > .title,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .composite.title,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .pane,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .pane-header,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .monaco-list-rows,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .monaco-editor,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .monaco-editor-background,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .monaco-editor .margin,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .interactive-session,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .sticky-widget {
+  background-color: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Panel
+ *
+ * The panel itself stays transparent so the terminal can have its own
+ * independent opacity (even lower than panelOpacity). Non-terminal panel
+ * views get the panel tint from the header + pane body; the pane body that
+ * hosts a terminal is transparent and the terminal container paints the
+ * terminal tint instead.
+ * -------------------------------------------------------------------------- */
+html.tco-enabled .monaco-workbench .part.panel {
+  background-color: transparent !important;
+}
+
+html.tco-enabled .monaco-workbench .part.panel > .composite.title,
+html.tco-enabled .monaco-workbench .part.panel .pane-header,
+html.tco-enabled .monaco-workbench .part.panel .pane-body {
+  background-color: var(--tco-panel-bg) !important;
+}
+
+html.tco-enabled .monaco-workbench .part.panel .pane-body:has(.terminal-outer-container) {
+  background-color: transparent !important;
+}
+
+html.tco-enabled .monaco-workbench .part.panel .pane,
+html.tco-enabled .monaco-workbench .part.panel .monaco-editor,
+html.tco-enabled .monaco-workbench .part.panel .monaco-editor-background,
+html.tco-enabled .monaco-workbench .part.panel .monaco-editor .margin,
+html.tco-enabled .monaco-workbench .part.panel .sticky-widget {
+  background-color: transparent !important;
+}
+
+html.tco-enabled .monaco-workbench .part.panel .terminal-outer-container {
+  background-color: var(--tco-terminal-bg) !important;
+}
+
+html.tco-enabled .monaco-workbench .part.sidebar .terminal-outer-container,
+html.tco-enabled .monaco-workbench .part.auxiliarybar .terminal-outer-container {
+  background-color: var(--tco-terminal-over-sidebar-bg) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Editor
+ * -------------------------------------------------------------------------- */
+html.tco-enabled .monaco-workbench .part.editor > .content {
+  background-color: transparent !important;
+}
+
+html.tco-enabled .monaco-workbench .part.editor .editor-container {
+  background-color: var(--tco-editor-bg) !important;
+}
+
+/* Tab bar / breadcrumb row */
+html.tco-enabled .monaco-workbench .part.editor .title {
+  background-color: var(--tco-tabs-bg) !important;
+}
+
+html.tco-enabled .monaco-workbench .part.editor .tab {
+  background-color: transparent !important;
+}
+
+html.tco-enabled .monaco-workbench .part.editor .tab.active {
+  background-color: var(--tco-tab-active-bg) !important;
+}
+
+/* Monaco editor surfaces inherit the editor-container layer */
+html.tco-enabled .monaco-workbench .part.editor .monaco-editor,
+html.tco-enabled .monaco-workbench .part.editor .monaco-editor-background,
+html.tco-enabled .monaco-workbench .part.editor .monaco-editor .margin,
+html.tco-enabled .monaco-workbench .part.editor .monaco-breadcrumbs,
+html.tco-enabled .monaco-workbench .part.editor .sticky-widget {
+  background-color: transparent !important;
+}
+
+/* Terminal opened as an editor: let the terminal paint its own tint instead
+   of stacking it on top of the editor layer. */
+html.tco-enabled .monaco-workbench .part.editor .editor-container:has(.terminal-outer-container) {
+  background-color: transparent !important;
+}
+
+html.tco-enabled .monaco-workbench .part.editor .terminal-outer-container,
+html.tco-enabled .monaco-workbench .part.editor .terminal-editor .terminal-wrapper {
+  background-color: var(--tco-terminal-bg) !important;
+}
+
+/* Minimap is drawn onto an opaque canvas, so use element opacity there.
+   This only affects the minimap overview, not editor text. */
+html.tco-enabled .monaco-workbench .part.editor .minimap canvas {
+  opacity: var(--tco-minimap-opacity, 0.82) !important;
+}
+
+/* --------------------------------------------------------------------------
+ * xterm.js: the background tint comes from .terminal-outer-container above.
+ * xterm's canvas is made transparent by patching allowTransparency in
+ * workbench.desktop.main.js (done by patch.py).
+ * -------------------------------------------------------------------------- */
+html.tco-enabled .monaco-workbench .xterm,
+html.tco-enabled .monaco-workbench .xterm-scrollable-element,
+html.tco-enabled .monaco-workbench .xterm-viewport,
+html.tco-enabled .monaco-workbench .xterm-screen {
+  background-color: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Optional translucency for "important" widgets (command palette, hover,
+ * suggest, menus, notifications, inputs). Disabled by default (opacity 1.0)
+ * and only enabled when transparentCodeOss.widgetOpacity < 1.
+ * -------------------------------------------------------------------------- */
+html.tco-enabled.tco-widget-translucent .monaco-workbench {
+  --vscode-editorWidget-background: color-mix(
+    in srgb,
+    var(--tco-raw-editorWidget-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-editorHoverWidget-background: color-mix(
+    in srgb,
+    var(--tco-raw-editorHoverWidget-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-editorSuggestWidget-background: color-mix(
+    in srgb,
+    var(--tco-raw-editorSuggestWidget-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-editorActionList-background: color-mix(
+    in srgb,
+    var(--tco-raw-editorActionList-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-quickInput-background: color-mix(
+    in srgb,
+    var(--tco-raw-quickInput-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-menu-background: color-mix(
+    in srgb,
+    var(--tco-raw-menu-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-notifications-background: color-mix(
+    in srgb,
+    var(--tco-raw-notifications-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-dropdown-background: color-mix(
+    in srgb,
+    var(--tco-raw-dropdown-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-input-background: color-mix(
+    in srgb,
+    var(--tco-raw-input-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-breadcrumbPicker-background: color-mix(
+    in srgb,
+    var(--tco-raw-breadcrumbPicker-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-peekViewEditor-background: color-mix(
+    in srgb,
+    var(--tco-raw-peekViewEditor-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+  --vscode-peekViewResult-background: color-mix(
+    in srgb,
+    var(--tco-raw-peekViewResult-background, transparent) var(--tco-widget-opacity, 100%),
+    transparent
+  ) !important;
+}
